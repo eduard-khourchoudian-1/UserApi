@@ -1,13 +1,14 @@
-﻿using UserApi.Models;
+﻿using UserApi.Dtos;
+using UserApi.Models;
 
 namespace UserApi.Services
 {
     public interface IUserService
     {
-        Task<List<User>> GetAllUsersAsync();
-        Task<User?> GetUserByIdAsync(int id);
-        Task<User> CreateUserAsync(User user);
-        Task<bool> UpdateUserAsync(int id, User user);
+        Task<List<UserResponseDto>> GetAllUsersAsync();
+        Task<UserResponseDto?> GetUserByIdAsync(int id);
+        Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto createUserDto);
+        Task<bool> UpdateUserAsync(int id, UpdateUserRequestDto updateUserDto);
         Task<bool> DeleteUserAsync(int id);
     }
 }

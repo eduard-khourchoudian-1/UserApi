@@ -1,37 +1,76 @@
-﻿using UserApi.Models;
+﻿using Microsoft.EntityFrameworkCore;
+using UserApi.Data;
+using UserApi.Dtos;
+using UserApi.Models;
 
 namespace UserApi.Services
 {
-    public class UserService : IUserService
+    public class UserService(AppDbContext db) : IUserService
     {
-        static List<User> users = new List<User>
-        {
-                new Models.User { Id = 1, Name = "Alice", Role = "Admin" },
-                new Models.User { Id = 2, Name = "Bob", Role = "User" },
-                new Models.User { Id = 3, Name = "Charlie", Role = "User" },
-        };
-        public async Task<List<User>> GetAllUsersAsync()
-            => await Task.FromResult(users);
+        public async Task<List<UserResponseDto>> GetAllUsersAsync()
+            => await db.Users.Select(u => new UserResponseDto
+            {
+                Id = u.Id,
+                Name = u.Name,
+                Role = u.Role
+            }).ToListAsync();
+        
 
-        public Task<User?> GetUserByIdAsync(int id)
+        public async Task<UserResponseDto?> GetUserByIdAsync(int id)
         {
-            var result = users.FirstOrDefault(u => u.Id == id);
-            return Task.FromResult(result);
+            var result = await db.Users.FindAsync(id);
+            if (result == null)
+            {
+                return null;
+            }
+            return new UserResponseDto
+            {
+                Id = result.Id,
+                Name = result.Name,
+                Role = result.Role
+            };
         }
 
-        public Task<User> CreateUserAsync(User user)
+        public async Task<UserResponseDto> CreateUserAsync(CreateUserRequestDto createUserDto)
         {
-            throw new NotImplementedException();
+            var user = new User
+            {
+                Name = createUserDto.Name,
+                Role = createUserDto.Role
+            };
+            db.Users.Add(user);
+            await db.SaveChangesAsync();
+            return new UserResponseDto
+            {
+                Id = user.Id,
+                Name = user.Name,
+                Role = user.Role
+            };
         }
 
-        public Task<bool> DeleteUserAsync(int id)
+        public async Task<bool> UpdateUserAsync(int id, UpdateUserRequestDto updateUserDto)
         {
-            throw new NotImplementedException();
+            var existingUser = await db.Users.FindAsync(id);
+            if (existingUser == null)
+            {
+                return false;
+            }
+            existingUser.Name = updateUserDto.Name;
+            existingUser.Role = updateUserDto.Role;
+            await db.SaveChangesAsync();
+            return true;
         }
 
-        public Task<bool> UpdateUserAsync(int id, User user)
+        public async Task<bool> DeleteUserAsync(int id)
         {
-            throw new NotImplementedException();
+            var user = await db.Users.FindAsync(id);
+            if (user == null)
+            {
+                return false;
+            }
+            db.Users.Remove(user);
+            await db.SaveChangesAsync();
+            return true;
         }
     }
 }
